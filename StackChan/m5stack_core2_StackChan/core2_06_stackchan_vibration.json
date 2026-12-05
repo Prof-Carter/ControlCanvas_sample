@@ -1,0 +1,324 @@
+{
+  "metadata": {
+    "app_name": "controlcanvas",
+    "app_version": "v260928",
+    "release_stage": "beta",
+    "model_name": "core2_04_stackchan_microphone",
+    "schema_version": 1
+  },
+  "settings": {
+    "target_platform": "m5stack_fire",
+    "generated_language": "arduino_cpp",
+    "sample_time_sec": 0.005,
+    "timer_period_us": 5000,
+    "monitor_decimation": 1,
+    "serial_send_period_ms": 5,
+    "run_mode": "tuner",
+    "tuner_transport": "usb_serial",
+    "numeric_type": "float"
+  },
+  "blocks": [
+    {
+      "id": "block_2577",
+      "type": "note",
+      "name": "Note",
+      "position": {
+        "x": 312,
+        "y": 330
+      },
+      "size": {
+        "width": 240,
+        "height": 252
+      },
+      "orientation": 0,
+      "ports": {
+        "inputs": [],
+        "outputs": []
+      },
+      "parameters": {
+        "text": "Arduino IDE のライブラリマネージャーで\n　M5Stack_Avatar\nをインストールしておく\n\n• 入力1（口の大きさ）: \n　0.0〜1.0\n\n• 入力2（表情）: \n　case 0: 通常\n　case 1: 笑顔\n　case 2: 怒り\n　case 3: 悲しみ\n　case 4: 疑問\n　case 5: 眠い",
+        "font_size": 12,
+        "color": "mauve"
+      },
+      "compiled_input_signal_shapes": {},
+      "compiled_output_signal_shapes": {}
+    },
+    {
+      "id": "block_2598",
+      "type": "user_c_code",
+      "name": "User Block (StackChan for Fire/Core2)",
+      "position": {
+        "x": 324,
+        "y": 216
+      },
+      "size": {
+        "width": 144,
+        "height": 72
+      },
+      "orientation": 0,
+      "ports": {
+        "inputs": [
+          {
+            "id": "in1",
+            "name": "in1",
+            "kind": "input"
+          },
+          {
+            "id": "in2",
+            "name": "in2",
+            "kind": "input"
+          }
+        ],
+        "outputs": []
+      },
+      "parameters": {
+        "input_count": 2,
+        "output_count": 0,
+        "includes": [],
+        "global_declarations": "#include <Avatar.h>\nusing namespace m5avatar;\n\nAvatar avatar;\nint prev_expr = -1;\n",
+        "init_code": "avatar.init();\n",
+        "step_code": "// 1. 口の開き具合（inputs[0]）\nfloat mouth_ratio = inputs[0]; \nif (mouth_ratio < 0.0f) mouth_ratio = 0.0f;\nif (mouth_ratio > 1.0f) mouth_ratio = 1.0f;\navatar.setMouthOpenRatio(mouth_ratio);\n\n// 2. 表情（inputs[1]）\nint expr = (int)inputs[1];\nif (expr != prev_expr) {\n  switch (expr) {\n    case 0: avatar.setExpression(Expression::Neutral); break; // 通常\n    case 1: avatar.setExpression(Expression::Happy);   break; // 笑顔\n    case 2: avatar.setExpression(Expression::Angry);   break; // 怒り\n    case 3: avatar.setExpression(Expression::Sad);     break; // 悲しみ\n    case 4: avatar.setExpression(Expression::Doubt);   break; // 疑問\n    case 5: avatar.setExpression(Expression::Sleepy);  break; // 眠い\n    default: avatar.setExpression(Expression::Neutral); break;\n  }\n  prev_expr = expr;\n}\n",
+        "direct_feedthrough": true
+      },
+      "compiled_input_signal_shapes": {
+        "in1": {
+          "kind": "scalar"
+        },
+        "in2": {
+          "kind": "scalar"
+        }
+      },
+      "compiled_output_signal_shapes": {}
+    },
+    {
+      "id": "block_2612",
+      "type": "user_c_code",
+      "name": "User Block (microphone for Core2)",
+      "position": {
+        "x": 84,
+        "y": 120
+      },
+      "size": {
+        "width": 144,
+        "height": 72
+      },
+      "orientation": 0,
+      "ports": {
+        "inputs": [],
+        "outputs": [
+          {
+            "id": "out1",
+            "name": "out1",
+            "kind": "output"
+          }
+        ]
+      },
+      "parameters": {
+        "input_count": 0,
+        "output_count": 1,
+        "includes": [],
+        "global_declarations": "float smooth_mouth = 0.0f;\n\nstatic constexpr size_t WAVE_SIZE = 64;\nint16_t wave_buf[WAVE_SIZE];\n\nfloat noise_floor = 0.0f;\nint calib_count = 0;\nbool mic_ready = false;\n",
+        "init_code": "",
+        "step_code": "unsigned long now = millis();\n\n// 起動後500ms待ってから1回だけスピーカーを停止し、PDMマイクを有効化（初期化競合防止）\nif (!mic_ready && now > 500) {\n  M5.Speaker.end();\n  M5.Mic.begin();\n  mic_ready = true;\n}\n\nif (mic_ready && M5.Mic.isEnabled()) {\n  if (M5.Mic.record(wave_buf, WAVE_SIZE, 16000)) {\n    // 1. 直流オフセット（平均値）を除去して純粋な音の振れ幅（AC成分）だけを取り出す\n    int32_t dc_sum = 0;\n    for (size_t i = 0; i < WAVE_SIZE; i++) {\n      dc_sum += wave_buf[i];\n    }\n    int16_t dc_offset = dc_sum / WAVE_SIZE;\n\n    int32_t ac_sum = 0;\n    for (size_t i = 0; i < WAVE_SIZE; i++) {\n      ac_sum += abs(wave_buf[i] - dc_offset);\n    }\n    float avg = (float)ac_sum / WAVE_SIZE;\n\n    // 2. 起動直後の30回（約0.3秒）で周囲の無音ノイズレベルを自動学習（Core2 v1.1 対策）\n    if (calib_count < 30) {\n      noise_floor = (noise_floor * calib_count + avg) / (calib_count + 1);\n      calib_count++;\n      smooth_mouth = 0.0f;\n    } else {\n      // 学習した無音レベル＋余裕分(50)を差し引く\n      float clean_avg = avg - (noise_floor + 50.0f);\n      if (clean_avg < 0.0f) clean_avg = 0.0f;\n\n      // 感度調整（小さな声でも大きく口を開けたい場合は 1200.0f を 800.0f などに下げる）\n      float target_mouth = clean_avg / 1200.0f;\n      if (target_mouth > 1.0f) target_mouth = 1.0f;\n\n      // 口の動きを滑らかにするスムージング処理\n      smooth_mouth = smooth_mouth * 0.3f + target_mouth * 0.7f;\n      if (smooth_mouth < 0.02f) smooth_mouth = 0.0f;\n    }\n  }\n}\n\n// 統一仕様：口の開き具合（0.0〜1.0）を出力\noutputs[0] = smooth_mouth;\n",
+        "direct_feedthrough": true
+      },
+      "compiled_input_signal_shapes": {},
+      "compiled_output_signal_shapes": {
+        "out1": {
+          "kind": "scalar"
+        }
+      }
+    },
+    {
+      "id": "block_2613",
+      "type": "note",
+      "name": "Note 2",
+      "position": {
+        "x": 78,
+        "y": 336
+      },
+      "size": {
+        "width": 156,
+        "height": 72
+      },
+      "orientation": 0,
+      "ports": {
+        "inputs": [],
+        "outputs": []
+      },
+      "parameters": {
+        "text": "音の大きさに応じて口の大きさを変更",
+        "font_size": 12,
+        "color": "mauve"
+      },
+      "compiled_input_signal_shapes": {},
+      "compiled_output_signal_shapes": {}
+    },
+    {
+      "id": "block_2621",
+      "type": "constant",
+      "name": "Constant",
+      "position": {
+        "x": 132,
+        "y": 228
+      },
+      "size": {
+        "width": 96,
+        "height": 72
+      },
+      "orientation": 0,
+      "ports": {
+        "inputs": [],
+        "outputs": [
+          {
+            "id": "out1",
+            "name": "out1",
+            "kind": "output"
+          }
+        ]
+      },
+      "parameters": {
+        "value": 3,
+        "value_expression": "3",
+        "value_tunable": false
+      },
+      "compiled_input_signal_shapes": {},
+      "compiled_output_signal_shapes": {
+        "out1": {
+          "kind": "scalar"
+        }
+      }
+    },
+    {
+      "id": "block_2622",
+      "type": "scope",
+      "name": "Scope",
+      "position": {
+        "x": 324,
+        "y": 120
+      },
+      "size": {
+        "width": 144,
+        "height": 72
+      },
+      "orientation": 0,
+      "ports": {
+        "inputs": [
+          {
+            "id": "in1",
+            "name": "in1",
+            "kind": "input"
+          }
+        ],
+        "outputs": []
+      },
+      "parameters": {
+        "subplot_index": 1
+      },
+      "compiled_input_signal_shapes": {
+        "in1": {
+          "kind": "scalar"
+        }
+      },
+      "compiled_output_signal_shapes": {}
+    },
+    {
+      "id": "block_2632",
+      "type": "custom_board",
+      "name": "Custom Board (M5Stack Core2)",
+      "position": {
+        "x": 84,
+        "y": 12
+      },
+      "size": {
+        "width": 144,
+        "height": 72
+      },
+      "orientation": 0,
+      "ports": {
+        "inputs": [],
+        "outputs": []
+      },
+      "parameters": {
+        "custom_board_schema_version": 2,
+        "label": "Custom Board",
+        "backend_id": "esp32_arduino",
+        "fqbn": "m5stack:esp32:m5stack_core2",
+        "upload_port_mode": "serial",
+        "analog_read_pins": "35, 36",
+        "digital_read_pins": "13, 14, 19, 25, 26, 27, 35, 36",
+        "digital_write_pins": "13, 14, 19, 25, 26, 27",
+        "pwm_pins": "13, 14, 19, 25, 26",
+        "dac_pins": "25, 26",
+        "rc_servo_enabled": false,
+        "rc_servo_driver_id": "",
+        "servo_pins": "",
+        "i2c0_enabled": true,
+        "i2c1_enabled": false,
+        "i2c0_sda_pin": "",
+        "i2c0_scl_pin": "",
+        "i2c1_sda_pin": "",
+        "i2c1_scl_pin": "",
+        "m5unified_enabled": true,
+        "bluetooth_spp_enabled": false,
+        "bluetooth_spp_device_name": "ControlCanvas-M5",
+        "spi_enabled": false
+      },
+      "compiled_input_signal_shapes": {},
+      "compiled_output_signal_shapes": {}
+    }
+  ],
+  "connections": [
+    {
+      "id": "conn_2801",
+      "from": {
+        "block_id": "block_2612",
+        "port_id": "out1"
+      },
+      "to": {
+        "block_id": "block_2598",
+        "port_id": "in1"
+      },
+      "routing": {
+        "points": [],
+        "style": "smooth"
+      }
+    },
+    {
+      "id": "conn_2802",
+      "from": {
+        "block_id": "block_2621",
+        "port_id": "out1"
+      },
+      "to": {
+        "block_id": "block_2598",
+        "port_id": "in2"
+      },
+      "routing": {
+        "points": [],
+        "style": "smooth"
+      }
+    },
+    {
+      "id": "conn_2803",
+      "from": {
+        "block_id": "block_2612",
+        "port_id": "out1"
+      },
+      "to": {
+        "block_id": "block_2622",
+        "port_id": "in1"
+      },
+      "routing": {
+        "points": [],
+        "style": "smooth"
+      }
+    }
+  ],
+  "annotations": [],
+  "ui_state": {
+    "zoom_by_scope": {
+      "root": 1
+    }
+  }
+}

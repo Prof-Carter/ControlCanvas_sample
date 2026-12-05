@@ -1,0 +1,345 @@
+{
+  "metadata": {
+    "app_name": "controlcanvas",
+    "app_version": "v260928",
+    "release_stage": "beta",
+    "model_name": "core2_05_stackchan_sound",
+    "schema_version": 1
+  },
+  "settings": {
+    "target_platform": "custom_board:block_2634",
+    "generated_language": "arduino_cpp",
+    "sample_time_sec": 0.005,
+    "timer_period_us": 5000,
+    "monitor_decimation": 1,
+    "serial_send_period_ms": 5,
+    "run_mode": "tuner",
+    "tuner_transport": "usb_serial",
+    "numeric_type": "float"
+  },
+  "blocks": [
+    {
+      "id": "block_2577",
+      "type": "note",
+      "name": "Note",
+      "position": {
+        "x": 264,
+        "y": 330
+      },
+      "size": {
+        "width": 240,
+        "height": 252
+      },
+      "orientation": 0,
+      "ports": {
+        "inputs": [],
+        "outputs": []
+      },
+      "parameters": {
+        "text": "Arduino IDE のライブラリマネージャーで\n　M5Stack_Avatar\nをインストールしておく\n\n• 入力1（口の大きさ）: \n　0.0〜1.0\n\n• 入力2（表情）: \n　case 0: 通常\n　case 1: 笑顔\n　case 2: 怒り\n　case 3: 悲しみ\n　case 4: 疑問\n　case 5: 眠い",
+        "font_size": 12,
+        "color": "mauve"
+      },
+      "compiled_input_signal_shapes": {},
+      "compiled_output_signal_shapes": {}
+    },
+    {
+      "id": "block_2612",
+      "type": "user_c_code",
+      "name": "User Block (sound for Fire/Core2)",
+      "position": {
+        "x": 48,
+        "y": 120
+      },
+      "size": {
+        "width": 144,
+        "height": 72
+      },
+      "orientation": 0,
+      "ports": {
+        "inputs": [],
+        "outputs": [
+          {
+            "id": "out1",
+            "name": "out1",
+            "kind": "output"
+          },
+          {
+            "id": "out2",
+            "name": "out2",
+            "kind": "output"
+          }
+        ]
+      },
+      "parameters": {
+        "input_count": 0,
+        "output_count": 2,
+        "includes": [],
+        "global_declarations": "int imu_expr = 0;\nint imu_mood = 0;\nfloat imu_mouth = 0.0f;\n\nint talk_steps = 0;\nunsigned long next_note_ms = 0;\nunsigned long expr_reset_ms = 0;\nunsigned long cooldown_ms = 0;\n\nfloat prev_ax = 0.0f, prev_ay = 0.0f, prev_az = 1.0f;\nbool spk_ready = false;\n",
+        "init_code": "",
+        "step_code": "unsigned long now = millis();\n\nif (!spk_ready && now > 500) {\n  M5.Speaker.setVolume(100);\n  spk_ready = true;\n}\n\nfloat ax, ay, az;\nif (now > 500 && M5.Imu.getAccel(&ax, &ay, &az)) {\n  float dx = ax - prev_ax;\n  float dy = ay - prev_ay;\n  float dz = az - prev_az;\n  float jerk = sqrt(dx*dx + dy*dy + dz*dz);\n\n  float norm = sqrt(ax*ax + ay*ay + az*az);\n  float g_force = abs(norm - 1.0f);\n  float shake = max(jerk, g_force);\n\n  prev_ax = ax;\n  prev_ay = ay;\n  prev_az = az;\n\n  float gentle_th = 0.15f; // なでなで閾値\n  float hard_th   = 1.10f; // 激揺れ閾値（1.10G以上に引き上げ）\n\n  // 【最優先】上下に強く振られた！（笑顔直後の0.3秒間は誤爆防止で除外）\n  if (shake > hard_th && imu_mood != 2 && (now > cooldown_ms - 300)) {\n    imu_expr = 2; // 怒り\n    imu_mood = 2;\n    talk_steps = 8;\n    next_note_ms = now;\n    expr_reset_ms = now + 2500;\n    cooldown_ms = now + 1500;\n  } else if (now >= cooldown_ms && talk_steps == 0) {\n    if (shake > gentle_th) {\n      imu_expr = 1; // 笑顔\n      imu_mood = 1;\n      talk_steps = 5;\n      next_note_ms = now;\n      expr_reset_ms = now + 2000;\n      cooldown_ms = now + 600;\n    } else if (abs(ax) > 0.65f) {\n      imu_expr = 4; // 疑問\n      imu_mood = 4;\n      talk_steps = 3;\n      next_note_ms = now;\n      expr_reset_ms = now + 1800;\n      cooldown_ms = now + 1500;\n    }\n  }\n}\n\nif (talk_steps > 0 && now >= next_note_ms) {\n  int freq = 800;\n  int duration = 70;\n\n  if (imu_mood == 1) {\n    freq = random(1100, 2100);\n    duration = random(45, 85);\n  } else if (imu_mood == 2) {\n    freq = random(250, 500);\n    duration = random(65, 120);\n  } else if (imu_mood == 4) {\n    freq = (talk_steps == 1) ? 1400 : 800;\n    duration = 80;\n  }\n\n  M5.Speaker.tone(freq, duration);\n  imu_mouth = (float)random(45, 100) / 100.0f;\n  next_note_ms = now + duration + random(15, 40);\n  talk_steps--;\n} else if (talk_steps == 0 && now >= next_note_ms) {\n  imu_mouth = 0.0f;\n}\n\nif (expr_reset_ms > 0 && now >= expr_reset_ms) {\n  imu_expr = 0;\n  imu_mood = 0;\n  expr_reset_ms = 0;\n}\n\noutputs[0] = imu_mouth;       // 上（0番目）：口の大きさ（0.0〜1.0）\noutputs[1] = (float)imu_expr; // 下（1番目）：表情（0〜5）\n",
+        "direct_feedthrough": true
+      },
+      "compiled_input_signal_shapes": {},
+      "compiled_output_signal_shapes": {
+        "out1": {
+          "kind": "scalar"
+        },
+        "out2": {
+          "kind": "scalar"
+        }
+      }
+    },
+    {
+      "id": "block_2622",
+      "type": "scope",
+      "name": "Scope: mouth",
+      "position": {
+        "x": 312,
+        "y": 12
+      },
+      "size": {
+        "width": 144,
+        "height": 72
+      },
+      "orientation": 0,
+      "ports": {
+        "inputs": [
+          {
+            "id": "in1",
+            "name": "in1",
+            "kind": "input"
+          }
+        ],
+        "outputs": []
+      },
+      "parameters": {
+        "subplot_index": 1
+      },
+      "compiled_input_signal_shapes": {
+        "in1": {
+          "kind": "scalar"
+        }
+      },
+      "compiled_output_signal_shapes": {}
+    },
+    {
+      "id": "block_2629",
+      "type": "scope",
+      "name": "Scope: face",
+      "position": {
+        "x": 312,
+        "y": 228
+      },
+      "size": {
+        "width": 144,
+        "height": 72
+      },
+      "orientation": 0,
+      "ports": {
+        "inputs": [
+          {
+            "id": "in1",
+            "name": "in1",
+            "kind": "input"
+          }
+        ],
+        "outputs": []
+      },
+      "parameters": {
+        "subplot_index": 2
+      },
+      "compiled_input_signal_shapes": {
+        "in1": {
+          "kind": "scalar"
+        }
+      },
+      "compiled_output_signal_shapes": {}
+    },
+    {
+      "id": "block_2630",
+      "type": "user_c_code",
+      "name": "User Block (StackChan for Fire/Core2)",
+      "position": {
+        "x": 312,
+        "y": 120
+      },
+      "size": {
+        "width": 144,
+        "height": 72
+      },
+      "orientation": 0,
+      "ports": {
+        "inputs": [
+          {
+            "id": "in1",
+            "name": "in1",
+            "kind": "input"
+          },
+          {
+            "id": "in2",
+            "name": "in2",
+            "kind": "input"
+          }
+        ],
+        "outputs": []
+      },
+      "parameters": {
+        "input_count": 2,
+        "output_count": 0,
+        "includes": [],
+        "global_declarations": "#include <Avatar.h>\nusing namespace m5avatar;\n\nAvatar avatar;\nint prev_expr = -1;\n",
+        "init_code": "avatar.init();\n",
+        "step_code": "// 1. 口の開き具合（inputs[0]）\nfloat mouth_ratio = inputs[0]; \nif (mouth_ratio < 0.0f) mouth_ratio = 0.0f;\nif (mouth_ratio > 1.0f) mouth_ratio = 1.0f;\navatar.setMouthOpenRatio(mouth_ratio);\n\n// 2. 表情（inputs[1]）\nint expr = (int)inputs[1];\nif (expr != prev_expr) {\n  switch (expr) {\n    case 0: avatar.setExpression(Expression::Neutral); break; // 通常\n    case 1: avatar.setExpression(Expression::Happy);   break; // 笑顔\n    case 2: avatar.setExpression(Expression::Angry);   break; // 怒り\n    case 3: avatar.setExpression(Expression::Sad);     break; // 悲しみ\n    case 4: avatar.setExpression(Expression::Doubt);   break; // 疑問\n    case 5: avatar.setExpression(Expression::Sleepy);  break; // 眠い\n    default: avatar.setExpression(Expression::Neutral); break;\n  }\n  prev_expr = expr;\n}\n",
+        "direct_feedthrough": true
+      },
+      "compiled_input_signal_shapes": {
+        "in1": {
+          "kind": "scalar"
+        },
+        "in2": {
+          "kind": "scalar"
+        }
+      },
+      "compiled_output_signal_shapes": {}
+    },
+    {
+      "id": "block_2631",
+      "type": "note",
+      "name": "Note 2",
+      "position": {
+        "x": 30,
+        "y": 228
+      },
+      "size": {
+        "width": 204,
+        "height": 264
+      },
+      "orientation": 0,
+      "ports": {
+        "inputs": [],
+        "outputs": []
+      },
+      "parameters": {
+        "text": "・優しく撫でる（トントン）\n　→ 笑顔（Happy）で\n　　高音のピポパ音\n\n・横に大きく傾ける\n　→ 疑問顔（Doubt）で\n　　語尾上がりの音\n\n・上下に強く振る\n　→ 怒り顔（Angry）で\n　　低音の警告音\n\n・反応後\n　→ 約2秒で自動的に\n　　通常顔（Neutral）へ復帰",
+        "font_size": 12,
+        "color": "mauve"
+      },
+      "compiled_input_signal_shapes": {},
+      "compiled_output_signal_shapes": {}
+    },
+    {
+      "id": "block_2634",
+      "type": "custom_board",
+      "name": "Custom Board (M5Stack Core2)",
+      "position": {
+        "x": 48,
+        "y": 12
+      },
+      "size": {
+        "width": 144,
+        "height": 72
+      },
+      "orientation": 0,
+      "ports": {
+        "inputs": [],
+        "outputs": []
+      },
+      "parameters": {
+        "custom_board_schema_version": 2,
+        "label": "Custom Board",
+        "backend_id": "esp32_arduino",
+        "fqbn": "m5stack:esp32:m5stack_core2",
+        "upload_port_mode": "serial",
+        "analog_read_pins": "35, 36",
+        "digital_read_pins": "13, 14, 19, 25, 26, 27, 35, 36",
+        "digital_write_pins": "13, 14, 19, 25, 26, 27",
+        "pwm_pins": "13, 14, 19, 25, 26",
+        "dac_pins": "25, 26",
+        "rc_servo_enabled": false,
+        "rc_servo_driver_id": "",
+        "servo_pins": "",
+        "i2c0_enabled": true,
+        "i2c1_enabled": false,
+        "i2c0_sda_pin": "",
+        "i2c0_scl_pin": "",
+        "i2c1_sda_pin": "",
+        "i2c1_scl_pin": "",
+        "m5unified_enabled": true,
+        "bluetooth_spp_enabled": false,
+        "bluetooth_spp_device_name": "ControlCanvas-M5",
+        "spi_enabled": false
+      },
+      "compiled_input_signal_shapes": {},
+      "compiled_output_signal_shapes": {}
+    }
+  ],
+  "connections": [
+    {
+      "id": "conn_2811",
+      "from": {
+        "block_id": "block_2612",
+        "port_id": "out1"
+      },
+      "to": {
+        "block_id": "block_2622",
+        "port_id": "in1"
+      },
+      "routing": {
+        "points": [],
+        "style": "smooth"
+      }
+    },
+    {
+      "id": "conn_2812",
+      "from": {
+        "block_id": "block_2612",
+        "port_id": "out2"
+      },
+      "to": {
+        "block_id": "block_2629",
+        "port_id": "in1"
+      },
+      "routing": {
+        "points": [],
+        "style": "smooth"
+      }
+    },
+    {
+      "id": "conn_2813",
+      "from": {
+        "block_id": "block_2612",
+        "port_id": "out1"
+      },
+      "to": {
+        "block_id": "block_2630",
+        "port_id": "in1"
+      },
+      "routing": {
+        "points": [],
+        "style": "smooth"
+      }
+    },
+    {
+      "id": "conn_2814",
+      "from": {
+        "block_id": "block_2612",
+        "port_id": "out2"
+      },
+      "to": {
+        "block_id": "block_2630",
+        "port_id": "in2"
+      },
+      "routing": {
+        "points": [],
+        "style": "smooth"
+      }
+    }
+  ],
+  "annotations": [],
+  "ui_state": {
+    "zoom_by_scope": {
+      "root": 1
+    }
+  }
+}

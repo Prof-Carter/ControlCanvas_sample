@@ -1,0 +1,202 @@
+{
+  "metadata": {
+    "app_name": "controlcanvas",
+    "app_version": "v260928",
+    "release_stage": "beta",
+    "model_name": "atom01_stackchan",
+    "schema_version": 1
+  },
+  "settings": {
+    "target_platform": "m5stack_atoms3",
+    "generated_language": "arduino_cpp",
+    "sample_time_sec": 0.005,
+    "timer_period_us": 5000,
+    "monitor_decimation": 1,
+    "serial_send_period_ms": 5,
+    "run_mode": "tuner",
+    "tuner_transport": "usb_serial",
+    "numeric_type": "float"
+  },
+  "blocks": [
+    {
+      "id": "block_2575",
+      "type": "constant",
+      "name": "Constant",
+      "position": {
+        "x": 48,
+        "y": 24
+      },
+      "size": {
+        "width": 96,
+        "height": 72
+      },
+      "orientation": 0,
+      "ports": {
+        "inputs": [],
+        "outputs": [
+          {
+            "id": "out1",
+            "name": "out1",
+            "kind": "output"
+          }
+        ]
+      },
+      "parameters": {
+        "value": 0,
+        "value_expression": "0",
+        "value_tunable": true
+      },
+      "compiled_input_signal_shapes": {},
+      "compiled_output_signal_shapes": {
+        "out1": {
+          "kind": "scalar"
+        }
+      }
+    },
+    {
+      "id": "block_2576",
+      "type": "constant",
+      "name": "Constant 2",
+      "position": {
+        "x": 48,
+        "y": 132
+      },
+      "size": {
+        "width": 96,
+        "height": 72
+      },
+      "orientation": 0,
+      "ports": {
+        "inputs": [],
+        "outputs": [
+          {
+            "id": "out1",
+            "name": "out1",
+            "kind": "output"
+          }
+        ]
+      },
+      "parameters": {
+        "value": 0,
+        "value_expression": "0",
+        "value_tunable": true
+      },
+      "compiled_input_signal_shapes": {},
+      "compiled_output_signal_shapes": {
+        "out1": {
+          "kind": "scalar"
+        }
+      }
+    },
+    {
+      "id": "block_2593",
+      "type": "user_c_code",
+      "name": "User Block (StackChan for AtomS3)",
+      "position": {
+        "x": 240,
+        "y": 36
+      },
+      "size": {
+        "width": 144,
+        "height": 72
+      },
+      "orientation": 0,
+      "ports": {
+        "inputs": [
+          {
+            "id": "in1",
+            "name": "in1",
+            "kind": "input"
+          },
+          {
+            "id": "in2",
+            "name": "in2",
+            "kind": "input"
+          }
+        ],
+        "outputs": []
+      },
+      "parameters": {
+        "input_count": 2,
+        "output_count": 0,
+        "includes": [],
+        "global_declarations": "#include <Avatar.h>\nusing namespace m5avatar;\n\nAvatar avatar;\nint prev_expr = -1;\n",
+        "init_code": "avatar.setScale(0.42f);\navatar.setPosition(-56, -96);\navatar.init();\n",
+        "step_code": "// 1. 口の開き具合（inputs[0]）\nfloat mouth_ratio = inputs[0]; \nif (mouth_ratio < 0.0f) mouth_ratio = 0.0f;\nif (mouth_ratio > 1.0f) mouth_ratio = 1.0f;\navatar.setMouthOpenRatio(mouth_ratio);\n\n// 2. 表情（inputs[1]）\nint expr = (int)inputs[1];\nif (expr != prev_expr) {\n  switch (expr) {\n    case 0: avatar.setExpression(Expression::Neutral); break; // 通常\n    case 1: avatar.setExpression(Expression::Happy);   break; // 笑顔\n    case 2: avatar.setExpression(Expression::Angry);   break; // 怒り\n    case 3: avatar.setExpression(Expression::Sad);     break; // 悲しみ\n    case 4: avatar.setExpression(Expression::Doubt);   break; // 疑問\n    case 5: avatar.setExpression(Expression::Sleepy);  break; // 眠い\n    default: avatar.setExpression(Expression::Neutral); break;\n  }\n  prev_expr = expr;\n}\n",
+        "direct_feedthrough": true
+      },
+      "compiled_input_signal_shapes": {
+        "in1": {
+          "kind": "scalar"
+        },
+        "in2": {
+          "kind": "scalar"
+        }
+      },
+      "compiled_output_signal_shapes": {}
+    },
+    {
+      "id": "block_2614",
+      "type": "note",
+      "name": "Note",
+      "position": {
+        "x": 444,
+        "y": 36
+      },
+      "size": {
+        "width": 240,
+        "height": 252
+      },
+      "orientation": 0,
+      "ports": {
+        "inputs": [],
+        "outputs": []
+      },
+      "parameters": {
+        "text": "Arduino IDE のライブラリマネージャーで\n　M5Stack_Avatar\nをインストールしておく\n\n• 入力1（口の大きさ）: \n　0.0〜1.0\n\n• 入力2（表情）: \n　case 0: 通常\n　case 1: 笑顔\n　case 2: 怒り\n　case 3: 悲しみ\n　case 4: 疑問\n　case 5: 眠い",
+        "font_size": 12,
+        "color": "mauve"
+      },
+      "compiled_input_signal_shapes": {},
+      "compiled_output_signal_shapes": {}
+    }
+  ],
+  "connections": [
+    {
+      "id": "conn_2773",
+      "from": {
+        "block_id": "block_2575",
+        "port_id": "out1"
+      },
+      "to": {
+        "block_id": "block_2593",
+        "port_id": "in1"
+      },
+      "routing": {
+        "points": [],
+        "style": "smooth"
+      }
+    },
+    {
+      "id": "conn_2774",
+      "from": {
+        "block_id": "block_2576",
+        "port_id": "out1"
+      },
+      "to": {
+        "block_id": "block_2593",
+        "port_id": "in2"
+      },
+      "routing": {
+        "points": [],
+        "style": "smooth"
+      }
+    }
+  ],
+  "annotations": [],
+  "ui_state": {
+    "zoom_by_scope": {
+      "root": 1
+    }
+  }
+}

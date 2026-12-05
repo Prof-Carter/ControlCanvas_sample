@@ -1,0 +1,420 @@
+{
+  "metadata": {
+    "app_name": "controlcanvas",
+    "app_version": "v260928",
+    "release_stage": "beta",
+    "model_name": "core2_02_stackchan",
+    "schema_version": 1
+  },
+  "settings": {
+    "target_platform": "custom_board:block_2588",
+    "generated_language": "arduino_cpp",
+    "sample_time_sec": 0.005,
+    "timer_period_us": 5000,
+    "monitor_decimation": 1,
+    "serial_send_period_ms": 5,
+    "run_mode": "tuner",
+    "tuner_transport": "usb_serial",
+    "numeric_type": "float"
+  },
+  "blocks": [
+    {
+      "id": "block_2576",
+      "type": "constant",
+      "name": "Constant 2",
+      "position": {
+        "x": 156,
+        "y": 324
+      },
+      "size": {
+        "width": 96,
+        "height": 72
+      },
+      "orientation": 0,
+      "ports": {
+        "inputs": [],
+        "outputs": [
+          {
+            "id": "out1",
+            "name": "out1",
+            "kind": "output"
+          }
+        ]
+      },
+      "parameters": {
+        "value": 3,
+        "value_expression": "3",
+        "value_tunable": true
+      },
+      "compiled_input_signal_shapes": {},
+      "compiled_output_signal_shapes": {
+        "out1": {
+          "kind": "scalar"
+        }
+      }
+    },
+    {
+      "id": "block_2579",
+      "type": "wave_generator",
+      "name": "Wave Generator",
+      "position": {
+        "x": 48,
+        "y": 216
+      },
+      "size": {
+        "width": 144,
+        "height": 72
+      },
+      "orientation": 0,
+      "ports": {
+        "inputs": [],
+        "outputs": [
+          {
+            "id": "out1",
+            "name": "out1",
+            "kind": "output"
+          }
+        ]
+      },
+      "parameters": {
+        "waveform_type": "sin",
+        "amplitude": 0.5,
+        "amplitude_tunable": false,
+        "offset": 0,
+        "offset_tunable": false,
+        "period_sec": 2,
+        "period_sec_tunable": false,
+        "duty_percent": 50,
+        "duty_percent_tunable": false,
+        "phase_percent": 0,
+        "phase_percent_tunable": false
+      },
+      "compiled_input_signal_shapes": {},
+      "compiled_output_signal_shapes": {
+        "out1": {
+          "kind": "scalar"
+        }
+      }
+    },
+    {
+      "id": "block_2580",
+      "type": "sum",
+      "name": "Sum",
+      "position": {
+        "x": 228,
+        "y": 204
+      },
+      "size": {
+        "width": 72,
+        "height": 72
+      },
+      "orientation": 0,
+      "ports": {
+        "inputs": [
+          {
+            "id": "in1",
+            "name": "+",
+            "kind": "input"
+          },
+          {
+            "id": "in2",
+            "name": "+",
+            "kind": "input"
+          }
+        ],
+        "outputs": [
+          {
+            "id": "out1",
+            "name": "out1",
+            "kind": "output"
+          }
+        ]
+      },
+      "parameters": {
+        "input_count": 2,
+        "signs": "++"
+      },
+      "compiled_input_signal_shapes": {
+        "in1": {
+          "kind": "scalar"
+        },
+        "in2": {
+          "kind": "scalar"
+        }
+      },
+      "compiled_output_signal_shapes": {
+        "out1": {
+          "kind": "scalar"
+        }
+      }
+    },
+    {
+      "id": "block_2581",
+      "type": "constant",
+      "name": "Constant",
+      "position": {
+        "x": 48,
+        "y": 120
+      },
+      "size": {
+        "width": 96,
+        "height": 72
+      },
+      "orientation": 0,
+      "ports": {
+        "inputs": [],
+        "outputs": [
+          {
+            "id": "out1",
+            "name": "out1",
+            "kind": "output"
+          }
+        ]
+      },
+      "parameters": {
+        "value": 0.5,
+        "value_expression": "0.5",
+        "value_tunable": false
+      },
+      "compiled_input_signal_shapes": {},
+      "compiled_output_signal_shapes": {
+        "out1": {
+          "kind": "scalar"
+        }
+      }
+    },
+    {
+      "id": "block_2582",
+      "type": "scope",
+      "name": "Scope",
+      "position": {
+        "x": 360,
+        "y": 108
+      },
+      "size": {
+        "width": 144,
+        "height": 72
+      },
+      "orientation": 0,
+      "ports": {
+        "inputs": [
+          {
+            "id": "in1",
+            "name": "in1",
+            "kind": "input"
+          }
+        ],
+        "outputs": []
+      },
+      "parameters": {
+        "subplot_index": 1
+      },
+      "compiled_input_signal_shapes": {
+        "in1": {
+          "kind": "scalar"
+        }
+      },
+      "compiled_output_signal_shapes": {}
+    },
+    {
+      "id": "block_2588",
+      "type": "custom_board",
+      "name": "Custom Board (M5Stack Core2)",
+      "position": {
+        "x": 48,
+        "y": 12
+      },
+      "size": {
+        "width": 144,
+        "height": 72
+      },
+      "orientation": 0,
+      "ports": {
+        "inputs": [],
+        "outputs": []
+      },
+      "parameters": {
+        "custom_board_schema_version": 2,
+        "label": "Custom Board",
+        "backend_id": "esp32_arduino",
+        "fqbn": "m5stack:esp32:m5stack_core2",
+        "upload_port_mode": "serial",
+        "analog_read_pins": "35, 36",
+        "digital_read_pins": "13, 14, 19, 25, 26, 27, 35, 36",
+        "digital_write_pins": "13, 14, 19, 25, 26, 27",
+        "pwm_pins": "13, 14, 19, 25, 26",
+        "dac_pins": "25, 26",
+        "rc_servo_enabled": false,
+        "rc_servo_driver_id": "",
+        "servo_pins": "",
+        "i2c0_enabled": true,
+        "i2c1_enabled": false,
+        "i2c0_sda_pin": "",
+        "i2c0_scl_pin": "",
+        "i2c1_sda_pin": "",
+        "i2c1_scl_pin": "",
+        "m5unified_enabled": true,
+        "bluetooth_spp_enabled": false,
+        "bluetooth_spp_device_name": "ControlCanvas-M5",
+        "spi_enabled": false
+      },
+      "compiled_input_signal_shapes": {},
+      "compiled_output_signal_shapes": {}
+    },
+    {
+      "id": "block_2609",
+      "type": "user_c_code",
+      "name": "User Block (StackChan for Fire/Core2)",
+      "position": {
+        "x": 360,
+        "y": 216
+      },
+      "size": {
+        "width": 144,
+        "height": 72
+      },
+      "orientation": 0,
+      "ports": {
+        "inputs": [
+          {
+            "id": "in1",
+            "name": "in1",
+            "kind": "input"
+          },
+          {
+            "id": "in2",
+            "name": "in2",
+            "kind": "input"
+          }
+        ],
+        "outputs": []
+      },
+      "parameters": {
+        "input_count": 2,
+        "output_count": 0,
+        "includes": [],
+        "global_declarations": "#include <Avatar.h>\nusing namespace m5avatar;\n\nAvatar avatar;\nint prev_expr = -1;\n",
+        "init_code": "avatar.init();\n",
+        "step_code": "// 1. 口の開き具合（inputs[0]）\nfloat mouth_ratio = inputs[0]; \nif (mouth_ratio < 0.0f) mouth_ratio = 0.0f;\nif (mouth_ratio > 1.0f) mouth_ratio = 1.0f;\navatar.setMouthOpenRatio(mouth_ratio);\n\n// 2. 表情（inputs[1]）\nint expr = (int)inputs[1];\nif (expr != prev_expr) {\n  switch (expr) {\n    case 0: avatar.setExpression(Expression::Neutral); break; // 通常\n    case 1: avatar.setExpression(Expression::Happy);   break; // 笑顔\n    case 2: avatar.setExpression(Expression::Angry);   break; // 怒り\n    case 3: avatar.setExpression(Expression::Sad);     break; // 悲しみ\n    case 4: avatar.setExpression(Expression::Doubt);   break; // 疑問\n    case 5: avatar.setExpression(Expression::Sleepy);  break; // 眠い\n    default: avatar.setExpression(Expression::Neutral); break;\n  }\n  prev_expr = expr;\n}\n",
+        "direct_feedthrough": true
+      },
+      "compiled_input_signal_shapes": {
+        "in1": {
+          "kind": "scalar"
+        },
+        "in2": {
+          "kind": "scalar"
+        }
+      },
+      "compiled_output_signal_shapes": {}
+    },
+    {
+      "id": "block_2619",
+      "type": "note",
+      "name": "Note",
+      "position": {
+        "x": 570,
+        "y": 108
+      },
+      "size": {
+        "width": 228,
+        "height": 264
+      },
+      "orientation": 0,
+      "ports": {
+        "inputs": [],
+        "outputs": []
+      },
+      "parameters": {
+        "text": "Arduino IDE のライブラリマネージャーで\n　M5Stack_Avatar\nをインストールしておく\n\n• 入力1（口の動き）: \n0 <-> 1 に変換する正弦波を入力して滑らかに口を変化\n\n• 入力2（表情）: \n　case 0: 通常\n　case 1: 笑顔\n　case 2: 怒り\n　case 3: 悲しみ\n　case 4: 疑問\n　case 5: 眠い",
+        "font_size": 12,
+        "color": "mauve"
+      },
+      "compiled_input_signal_shapes": {},
+      "compiled_output_signal_shapes": {}
+    }
+  ],
+  "connections": [
+    {
+      "id": "conn_2764",
+      "from": {
+        "block_id": "block_2579",
+        "port_id": "out1"
+      },
+      "to": {
+        "block_id": "block_2580",
+        "port_id": "in2"
+      },
+      "routing": {
+        "points": [],
+        "style": "smooth"
+      }
+    },
+    {
+      "id": "conn_2766",
+      "from": {
+        "block_id": "block_2581",
+        "port_id": "out1"
+      },
+      "to": {
+        "block_id": "block_2580",
+        "port_id": "in1"
+      },
+      "routing": {
+        "points": [],
+        "style": "smooth"
+      }
+    },
+    {
+      "id": "conn_2767",
+      "from": {
+        "block_id": "block_2580",
+        "port_id": "out1"
+      },
+      "to": {
+        "block_id": "block_2582",
+        "port_id": "in1"
+      },
+      "routing": {
+        "points": [],
+        "style": "smooth"
+      }
+    },
+    {
+      "id": "conn_2793",
+      "from": {
+        "block_id": "block_2580",
+        "port_id": "out1"
+      },
+      "to": {
+        "block_id": "block_2609",
+        "port_id": "in1"
+      },
+      "routing": {
+        "points": [],
+        "style": "smooth"
+      }
+    },
+    {
+      "id": "conn_2794",
+      "from": {
+        "block_id": "block_2576",
+        "port_id": "out1"
+      },
+      "to": {
+        "block_id": "block_2609",
+        "port_id": "in2"
+      },
+      "routing": {
+        "points": [],
+        "style": "smooth"
+      }
+    }
+  ],
+  "annotations": [],
+  "ui_state": {
+    "zoom_by_scope": {
+      "root": 0.9090909090909091
+    }
+  }
+}

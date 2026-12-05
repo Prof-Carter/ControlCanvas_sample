@@ -1,0 +1,327 @@
+{
+  "metadata": {
+    "app_name": "controlcanvas",
+    "app_version": "v260928",
+    "release_stage": "beta",
+    "model_name": "fire02_stackchan",
+    "schema_version": 1
+  },
+  "settings": {
+    "target_platform": "m5stack_fire",
+    "generated_language": "arduino_cpp",
+    "sample_time_sec": 0.005,
+    "timer_period_us": 5000,
+    "monitor_decimation": 1,
+    "serial_send_period_ms": 5,
+    "run_mode": "tuner",
+    "tuner_transport": "usb_serial",
+    "numeric_type": "float"
+  },
+  "blocks": [
+    {
+      "id": "block_2576",
+      "type": "constant",
+      "name": "Constant 2",
+      "position": {
+        "x": 132,
+        "y": 240
+      },
+      "size": {
+        "width": 96,
+        "height": 72
+      },
+      "orientation": 0,
+      "ports": {
+        "inputs": [],
+        "outputs": [
+          {
+            "id": "out1",
+            "name": "out1",
+            "kind": "output"
+          }
+        ]
+      },
+      "parameters": {
+        "value": 3,
+        "value_expression": "3",
+        "value_tunable": true
+      }
+    },
+    {
+      "id": "block_2579",
+      "type": "wave_generator",
+      "name": "Wave Generator",
+      "position": {
+        "x": 24,
+        "y": 132
+      },
+      "size": {
+        "width": 144,
+        "height": 72
+      },
+      "orientation": 0,
+      "ports": {
+        "inputs": [],
+        "outputs": [
+          {
+            "id": "out1",
+            "name": "out1",
+            "kind": "output"
+          }
+        ]
+      },
+      "parameters": {
+        "waveform_type": "sin",
+        "amplitude": 0.5,
+        "amplitude_tunable": false,
+        "offset": 0,
+        "offset_tunable": false,
+        "period_sec": 2,
+        "period_sec_tunable": false,
+        "duty_percent": 50,
+        "duty_percent_tunable": false,
+        "phase_percent": 0,
+        "phase_percent_tunable": false
+      }
+    },
+    {
+      "id": "block_2580",
+      "type": "sum",
+      "name": "Sum",
+      "position": {
+        "x": 204,
+        "y": 120
+      },
+      "size": {
+        "width": 72,
+        "height": 72
+      },
+      "orientation": 0,
+      "ports": {
+        "inputs": [
+          {
+            "id": "in1",
+            "name": "+",
+            "kind": "input"
+          },
+          {
+            "id": "in2",
+            "name": "+",
+            "kind": "input"
+          }
+        ],
+        "outputs": [
+          {
+            "id": "out1",
+            "name": "out1",
+            "kind": "output"
+          }
+        ]
+      },
+      "parameters": {
+        "input_count": 2,
+        "signs": "++"
+      }
+    },
+    {
+      "id": "block_2581",
+      "type": "constant",
+      "name": "Constant",
+      "position": {
+        "x": 24,
+        "y": 36
+      },
+      "size": {
+        "width": 96,
+        "height": 72
+      },
+      "orientation": 0,
+      "ports": {
+        "inputs": [],
+        "outputs": [
+          {
+            "id": "out1",
+            "name": "out1",
+            "kind": "output"
+          }
+        ]
+      },
+      "parameters": {
+        "value": 0.5,
+        "value_expression": "0.5",
+        "value_tunable": false
+      }
+    },
+    {
+      "id": "block_2582",
+      "type": "scope",
+      "name": "Scope",
+      "position": {
+        "x": 336,
+        "y": 24
+      },
+      "size": {
+        "width": 144,
+        "height": 72
+      },
+      "orientation": 0,
+      "ports": {
+        "inputs": [
+          {
+            "id": "in1",
+            "name": "in1",
+            "kind": "input"
+          }
+        ],
+        "outputs": []
+      },
+      "parameters": {
+        "subplot_index": 1
+      }
+    },
+    {
+      "id": "block_2605",
+      "type": "user_c_code",
+      "name": "User Block (StackChan for Fire/Core2)",
+      "position": {
+        "x": 336,
+        "y": 132
+      },
+      "size": {
+        "width": 144,
+        "height": 72
+      },
+      "orientation": 0,
+      "ports": {
+        "inputs": [
+          {
+            "id": "in1",
+            "name": "in1",
+            "kind": "input"
+          },
+          {
+            "id": "in2",
+            "name": "in2",
+            "kind": "input"
+          }
+        ],
+        "outputs": []
+      },
+      "parameters": {
+        "input_count": 2,
+        "output_count": 0,
+        "includes": [],
+        "global_declarations": "#include <Avatar.h>\nusing namespace m5avatar;\n\nAvatar avatar;\nint prev_expr = -1;\n",
+        "init_code": "avatar.init();\n",
+        "step_code": "// 1. 口の開き具合（inputs[0]）\nfloat mouth_ratio = inputs[0]; \nif (mouth_ratio < 0.0f) mouth_ratio = 0.0f;\nif (mouth_ratio > 1.0f) mouth_ratio = 1.0f;\navatar.setMouthOpenRatio(mouth_ratio);\n\n// 2. 表情（inputs[1]）\nint expr = (int)inputs[1];\nif (expr != prev_expr) {\n  switch (expr) {\n    case 0: avatar.setExpression(Expression::Neutral); break; // 通常\n    case 1: avatar.setExpression(Expression::Happy);   break; // 笑顔\n    case 2: avatar.setExpression(Expression::Angry);   break; // 怒り\n    case 3: avatar.setExpression(Expression::Sad);     break; // 悲しみ\n    case 4: avatar.setExpression(Expression::Doubt);   break; // 疑問\n    case 5: avatar.setExpression(Expression::Sleepy);  break; // 眠い\n    default: avatar.setExpression(Expression::Neutral); break;\n  }\n  prev_expr = expr;\n}\n",
+        "direct_feedthrough": true
+      }
+    },
+    {
+      "id": "block_2620",
+      "type": "note",
+      "name": "Note",
+      "position": {
+        "x": 546,
+        "y": 24
+      },
+      "size": {
+        "width": 228,
+        "height": 264
+      },
+      "orientation": 0,
+      "ports": {
+        "inputs": [],
+        "outputs": []
+      },
+      "parameters": {
+        "text": "Arduino IDE のライブラリマネージャーで\n　M5Stack_Avatar\nをインストールしておく\n\n• 入力1（口の動き）: \n0 <-> 1 に変換する正弦波を入力して滑らかに口が変化\n\n• 入力2（表情）: \n　case 0: 通常\n　case 1: 笑顔\n　case 2: 怒り\n　case 3: 悲しみ\n　case 4: 疑問\n　case 5: 眠い",
+        "font_size": 12,
+        "color": "mauve"
+      }
+    }
+  ],
+  "connections": [
+    {
+      "id": "conn_2764",
+      "from": {
+        "block_id": "block_2579",
+        "port_id": "out1"
+      },
+      "to": {
+        "block_id": "block_2580",
+        "port_id": "in2"
+      },
+      "routing": {
+        "points": [],
+        "style": "smooth"
+      }
+    },
+    {
+      "id": "conn_2766",
+      "from": {
+        "block_id": "block_2581",
+        "port_id": "out1"
+      },
+      "to": {
+        "block_id": "block_2580",
+        "port_id": "in1"
+      },
+      "routing": {
+        "points": [],
+        "style": "smooth"
+      }
+    },
+    {
+      "id": "conn_2767",
+      "from": {
+        "block_id": "block_2580",
+        "port_id": "out1"
+      },
+      "to": {
+        "block_id": "block_2582",
+        "port_id": "in1"
+      },
+      "routing": {
+        "points": [],
+        "style": "smooth"
+      }
+    },
+    {
+      "id": "conn_2789",
+      "from": {
+        "block_id": "block_2580",
+        "port_id": "out1"
+      },
+      "to": {
+        "block_id": "block_2605",
+        "port_id": "in1"
+      },
+      "routing": {
+        "points": [],
+        "style": "smooth"
+      }
+    },
+    {
+      "id": "conn_2790",
+      "from": {
+        "block_id": "block_2576",
+        "port_id": "out1"
+      },
+      "to": {
+        "block_id": "block_2605",
+        "port_id": "in2"
+      },
+      "routing": {
+        "points": [],
+        "style": "smooth"
+      }
+    }
+  ],
+  "annotations": [],
+  "ui_state": {
+    "zoom_by_scope": {
+      "root": 1
+    }
+  }
+}
